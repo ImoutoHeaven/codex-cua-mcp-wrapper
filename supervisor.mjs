@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { locate } from './locator.mjs';
 import { plan, spawnBackend, terminate } from './launcher.mjs';
-import { Consent } from './consent.mjs';
+import { Consent, isYoloEnv } from './consent.mjs';
 import { records, writer, StageError, log } from './rpc.mjs';
 
 const RESTART_SPACING_MS = 1000;
@@ -32,7 +32,7 @@ const key = id => `${typeof id}:${id}`;
 
 // The MCP server the client talks to, and the MCP client of one backend generation at a time.
 export class Supervisor {
-  constructor({ input, output, env = process.env, consent = new Consent() }) {
+  constructor({ input, output, env = process.env, consent = new Consent({ yolo: isYoloEnv(env) }) }) {
     Object.assign(this, { input, env, consent });
     const send = writer(output);
     this.send = message => send(message).catch(() => this.shutdown());

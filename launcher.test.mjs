@@ -57,6 +57,13 @@ test('other preloads, argument text and manifest environment reach the backend u
   assert.equal(changed.executor, '');
 });
 
+test('the --require-browser-access flag is omitted only when no Desktop host context is inherited', () => {
+  const candidate = args => ({ name: '26.1120.50957', server: { command: 'node_repl.exe', args } });
+  assert.deepEqual(plan(candidate(['--require-browser-access']), {}).args, []);
+  assert.deepEqual(plan(candidate(['--require-browser-access']), { BROWSER_USE_ACCESS_PIPE_PATH: 'pipe' }).args, ['--require-browser-access']);
+  assert.deepEqual(plan(candidate(['--disable-sandbox', '--require-browser-access']), {}).args, ['--disable-sandbox', '--require-browser-access']);
+});
+
 test('the manifest startup budget bounds the handshake', () => {
   const budget = startup_timeout_sec => plan({ name: 'x', server: { command: 'node', startup_timeout_sec } }, {}).startupMs;
   assert.deepEqual([120, 0.5, undefined, 0, -1, '120', Infinity, 1e12].map(budget), [120000, 500, 30000, 30000, 30000, 30000, 30000, 2 ** 31 - 1]);

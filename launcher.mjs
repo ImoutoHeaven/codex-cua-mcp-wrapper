@@ -6,6 +6,7 @@ import { once } from 'node:events';
 // The plugin's browser-access bootstrap. In a standalone host it only sets an empty executor id, which turns on
 // Desktop's signed browser-access check without the Desktop host that answers it.
 const ACCESS_BOOTSTRAP = 'process.env.BROWSER_USE_ACCESS_EXECUTOR_ID ??= "";';
+const ACCESS_FLAG = '--require-browser-access';
 // Desktop host context the manifest passes through; with any of it present the launch stays exactly as declared.
 const HOST_CONTEXT = ['BROWSER_USE_ACCESS_EXECUTOR_ID', 'BROWSER_USE_ACCESS_PIPE_PATH', 'BROWSER_USE_ACCESS_VERIFYING_IDENTITY', 'CODEX_WINDOWS_REGISTERED_CORE'];
 // Leading preload options are examined; the first other argument (an unknown option, `--` or the entry script) ends the
@@ -21,6 +22,16 @@ export function plan(candidate, inherited = process.env) {
   const notes = [];
   const hostPresent = HOST_CONTEXT.some(name => lookup(env, name) !== undefined);
   for (let i = 0; i < args.length;) {
+    if (args[i] === ACCESS_FLAG) {
+      if (!hostPresent) {
+        args.splice(i, 1);
+        notes.push(`Omitted ${ACCESS_FLAG}: no Desktop host context is inherited.`);
+        continue;
+      }
+      notes.push(`Kept ${ACCESS_FLAG}: Desktop host context is inherited.`);
+      i += 1;
+      continue;
+    }
     const inline = args[i].startsWith('--') && args[i].includes('=');
     const option = inline ? args[i].slice(0, args[i].indexOf('=')) : args[i];
     const value = inline ? args[i].slice(option.length + 1) : args[i + 1];

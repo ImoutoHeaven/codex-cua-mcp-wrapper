@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, Consent, parseChoice, showDialog } from './consent.mjs';
+import { classify, Consent, isYoloEnv, parseChoice, showDialog } from './consent.mjs';
 
 const schema = { type: 'object', properties: {} };
 const cu = { connector_id: 'computer-use', codex_approval_kind: 'mcp_tool_call' };
@@ -86,6 +86,18 @@ test('YOLO is chosen explicitly and covers later Computer Use and browser confir
   const strict = new Consent({ ask: async () => 'yolo' });
   assert.deepEqual(await strict.request({ message: 'Other?', requestedSchema: schema }).result, { action: 'cancel' });
   assert.equal(strict.yolo, false);
+});
+
+test('YOLO can be enabled at startup via CUA_YOLO and defaults to false', async () => {
+  for (const env of [undefined, {}, { CUA_YOLO: '' }, { CUA_YOLO: 'false' }, { CUA_YOLO: '0' }, { CUA_YOLO: 'yes' }]) assert.equal(isYoloEnv(env), false);
+  for (const env of [{ CUA_YOLO: 'true' }, { CUA_YOLO: 'TRUE' }, { CUA_YOLO: '1' }, { CUA_YOLO: ' true ' }]) assert.equal(isYoloEnv(env), true);
+  let asked = 0;
+  const consent = new Consent({ ask: async () => { asked++; return 'decline'; }, yolo: isYoloEnv({ CUA_YOLO: 'true' }) });
+  assert.deepEqual(await consent.request(app('calc.exe', { riskLevel: 'high', tool_params: { app: 'calc.exe', action: 'type' } })).result, { action: 'accept', content: {} });
+  assert.deepEqual(await consent.request(site('https://example.com')).result, { action: 'accept', content: {} });
+  assert.equal(asked, 0);
+  assert.deepEqual(await consent.request({ message: 'Other?', requestedSchema: schema, _meta: { connector_id: 'other' } }).result, { action: 'decline' });
+  assert.equal(asked, 1);
 });
 
 test('a confirmation is cancelled when a call that may own it is cancelled or when all of them finish', async () => {

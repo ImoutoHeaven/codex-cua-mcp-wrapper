@@ -66,12 +66,14 @@ const identity = value => JSON.stringify(value, (key, v) => v && typeof v === 'o
 // Request text is shown as data: controls and bidirectional overrides cannot reorder or hide what the user reads.
 const inert = text => String(text).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '\uFFFD');
 
+export const isYoloEnv = (env = process.env) => /^(?:1|true)$/i.test(String(env?.CUA_YOLO ?? '').trim());
+
 // Answers supported confirmations one dialog at a time and keeps this connection's grants.
 export class Consent {
-  constructor({ ask = showDialog } = {}) {
+  constructor({ ask = showDialog, yolo = false } = {}) {
     this.ask = ask;
     this.grants = new Set();
-    this.yolo = false;
+    this.yolo = Boolean(yolo);
     this.queue = Promise.resolve();
     this.open = new Set();
   }

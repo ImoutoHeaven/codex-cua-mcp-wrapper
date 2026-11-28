@@ -31,7 +31,7 @@ Reconnect the client after changes; Pi supports `/reload`.
 
 On `initialize`, the wrapper reads every build under `CODEX_HOME/plugins/cache/openai-bundled/unified-computer-use` (`CODEX_HOME` defaults to `~/.codex`) and starts the `cua_repl` server from the newest build whose `.mcp.json` is complete and whose runtime answers the MCP handshake within the manifest's `startup_timeout_sec` (30 seconds when absent). Builds are ordered by folder name; there is no version allowlist. The command, arguments, working directory and environment come from the manifest, merged over the wrapper's own environment.
 
-The plugin's browser-access bootstrap (an `--import` of a module that only sets `BROWSER_USE_ACCESS_EXECUTOR_ID` to an empty string) needs Desktop's browser-access host. The wrapper leaves that bootstrap out when it appears among the leading `--import`/`--require` options and none of `BROWSER_USE_ACCESS_EXECUTOR_ID`, `BROWSER_USE_ACCESS_PIPE_PATH`, `BROWSER_USE_ACCESS_VERIFYING_IDENTITY` or `CODEX_WINDOWS_REGISTERED_CORE` is set in the launch environment. Every other argument and preload is passed unchanged.
+The plugin's browser-access gate (a leading `--require-browser-access` flag, or an `--import` of a module that only sets `BROWSER_USE_ACCESS_EXECUTOR_ID` to an empty string) needs Desktop's browser-access host. The wrapper leaves it out when it appears among the leading options and none of `BROWSER_USE_ACCESS_EXECUTOR_ID`, `BROWSER_USE_ACCESS_PIPE_PATH`, `BROWSER_USE_ACCESS_VERIFYING_IDENTITY` or `CODEX_WINDOWS_REGISTERED_CORE` is set in the launch environment. Every other argument and preload is passed unchanged.
 
 The runtime runs inside a Windows job object owned by `job-host.ps1`. When the runtime's root process exits, the wrapper exits, or the wrapper stops the runtime, every process in the job ends.
 
@@ -52,7 +52,7 @@ Confirmation requests from Computer Use and Chrome open a local dialog:
 - **Decline:** refuse this request.
 - **Allow once:** accept this request.
 - **Allow until reconnect:** accept, and accept later requests for the same low-risk app, or the same exact site origin, with the same approval details until the MCP connection closes.
-- **YOLO:** after a second confirmation, accept supported Computer Use and browser site requests, including high-risk ones, until the MCP connection closes. Use only for trusted tasks.
+- **YOLO:** after a second confirmation, accept supported Computer Use and browser site requests, including high-risk ones, until the MCP connection closes. Use only for trusted tasks. Set `CUA_YOLO=true` (default `false`) in the MCP server environment to start in YOLO mode without showing confirmation dialogs.
 
 The default button counts down 15 seconds and then applies itself: **Allow until reconnect** for low-risk app access, **Decline** for everything else. Opening **Details** or **YOLO** stops the countdown. Enter selects the default; Escape and closing the window cancel.
 
